@@ -1,9 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sandune ERP</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f5f1e9;color:#34352f;font:15px system-ui,sans-serif}header{background:#34352f;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{letter-spacing:3px;margin:0}main{max-width:1200px;margin:auto;padding:20px}.panel{background:white;border:1px solid #ded9ce;border-radius:12px;padding:22px;margin-bottom:18px}.login{max-width:440px;margin:8vh auto}input,select,textarea,button{font:inherit;padding:11px;border:1px solid #ccc5b8;border-radius:6px;max-width:100%}input,select,textarea{width:100%;background:white}button{background:#34352f;color:white;cursor:pointer}button.secondary{background:white;color:#34352f}nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}nav button.active{background:#a18359}label{display:block;font-size:13px;margin-bottom:4px}.fields,.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px}.stats strong{display:block;font-size:30px;margin-top:10px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:left;padding:12px;border-bottom:1px solid #eee}th{background:#f5f1e9}#message{white-space:pre-wrap;color:#a33}small{color:#746e63}header small{color:#eee}[hidden]{display:none!important}form button{margin-top:15px}
-</style></head><body><header><div><h1>SANDUNE</h1><small>Business management · V2.1</small></div><button id="logout" hidden>Sign out</button></header><main><div id="message" role="alert"></div><section id="login" class="panel login"><h2>Administrator login</h2><form id="signin"><label>Email</label><input name="email" type="email" required autocomplete="username"><label style="margin-top:15px">Password</label><input name="password" type="password" required autocomplete="current-password"><button>Sign in</button></form><p><small>Authorised personnel only</small></p></section><section id="app" hidden><nav id="nav"></nav><div id="content"></div></section></main><script type="module">
+.doc-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}.doc-tools input{max-width:230px}.order-document td{white-space:normal}.order-document p{white-space:pre-wrap}@media print{header,nav,#message,#content>h2,#content>.panel:not(:has(.order-document)),.doc-tools{display:none!important}body,main,.panel{background:white;margin:0;padding:0;border:0;max-width:none}.order-document table{white-space:normal;font-size:10px}.order-document td,.order-document th{padding:5px}.order-document tr{break-inside:avoid}.scroll{overflow:visible}} </style></head><body><header><div><h1>SANDUNE</h1><small>Business management · V2.2</small></div><button id="logout" hidden>Sign out</button></header><main><div id="message" role="alert"></div><section id="login" class="panel login"><h2>Administrator login</h2><form id="signin"><label>Email</label><input name="email" type="email" required autocomplete="username"><label style="margin-top:15px">Password</label><input name="password" type="password" required autocomplete="current-password"><button>Sign in</button></form><p><small>Authorised personnel only</small></p></section><section id="app" hidden><nav id="nav"></nav><div id="content"></div></section></main><script type="module">
 import {createClient} from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const db=createClient('https://xirhdnrxtiuaclotmycz.supabase.co','sb_publishable_gJWEEmtc_OW6jcmTFL7rjg_c1cex58O');
-const $=id=>document.getElementById(id), msg=s=>$('message').textContent=s||'';
+const $=id=>document.getElementById(id), msg=s=>{$('message').textContent=s||'';$('message').style.color=/saved\.$/i.test(s||'')?'#247044':'#a33'};
 const f=(key,label,type='text',required=false,options=null)=>({key,label,type,required,options});
 const config={
 customers:{title:'Customers',cols:['contact_name','company_name','customer_type','email','phone','country'],fields:[f('customer_code','Customer code'),f('contact_name','Contact name','text',true),f('company_name','Company'),f('customer_type','Type','select',true,['B2B','B2C']),f('email','Email','email'),f('phone','Phone'),f('whatsapp','WhatsApp'),f('billing_address','Billing address','textarea'),f('shipping_address','Shipping address','textarea'),f('city','City'),f('state','State'),f('country','Country'),f('postal_code','Postal code'),f('gstin','GSTIN'),f('vat_number','VAT number'),f('currency','Currency','select',true,['INR','USD','EUR','GBP']),f('payment_terms','Payment terms'),f('notes','Notes','textarea')]},
@@ -28,7 +28,7 @@ async function orderPage(c,token){
  const get=async(q)=>{const {data,error}=await q;if(error)throw error;return data};
  const [customers,variants,orders]=await Promise.all([get(db.from('customers').select('id,contact_name,company_name').eq('customer_type','B2B').order('contact_name').limit(1000)),get(db.from('product_variants').select('*,products(product_name,unit)').order('sku').limit(1000)),get(db.from('orders').select('*,customers(contact_name),order_items(*)').order('created_at',{ascending:false}).limit(100))]);if(token!==epoch)return;
  el('h2','B2B Orders',c);const panel=el('div',null,c);panel.className='panel';const list=el('div',null,panel);list.className='scroll';const table=el('table',null,list);const h=el('tr',null,table);for(const x of ['Order','Customer','Date','Currency','Status','Action'])el('th',x,h);const detail=el('div',null,c);
- for(const o of orders){const tr=el('tr',null,table);for(const x of [o.order_number,o.customers?.contact_name,o.order_date,o.currency,o.status])el('td',x,tr);btn('View',el('td',null,tr),()=>{detail.replaceChildren();detail.className='panel';el('h2',o.order_number,detail);el('p',o.customers?.contact_name+' · '+o.currency,detail);const t=el('table',null,detail);for(const r of o.order_items){const tr=el('tr',null,t);for(const x of [r.sku,r.description,r.quantity,r.unit_price,r.amount])el('td',x,tr)}el('p','Subtotal: '+o.currency+' '+o.order_items.reduce((a,r)=>a+Number(r.amount),0).toFixed(2),detail);detail.scrollIntoView()})}
+ for(const o of orders){const tr=el('tr',null,table);for(const x of [o.order_number,o.customers?.contact_name,o.order_date,o.currency,o.status])el('td',x,tr);btn('View',el('td',null,tr),()=>showOrder(o,detail))}
  if(!orders.length)el('p','No orders yet.',panel);el('small','Latest 100 orders. Customer and SKU selectors support up to 1,000 records each.',panel);
  btn('New B2B order',panel,()=>{detail.replaceChildren();detail.className='panel';el('h2','New B2B order',detail);const form=el('form',null,detail);const fields=el('div',null,form);fields.className='fields';
  function field(parent,key,label,type='text',value='',opts=null){const w=el('div',null,parent);el('label',label,w);const x=el(opts?'select':'input',null,w);x.name=key;if(opts){for(const [v,l] of opts){const o=el('option',l,x);o.value=v}}else{x.type=type;if(type==='number'){x.step='any';x.min=0}}x.value=value;return x}
@@ -39,5 +39,67 @@ async function orderPage(c,token){
  function calc(){let sub=0,tax=0;for(const r of rows){const a=Math.round(Number(r.quantity.value)*Number(r.unit_price.value)*100)/100;sub+=a;tax+=Math.round(a*Number(r.gst_rate.value))/100}const d=new FormData(form);summary.textContent='Merchandise subtotal: '+d.get('currency')+' '+sub.toFixed(2)+' | Entered line tax before discounts: '+tax.toFixed(2)+' | Freight and discounts saved separately. Final invoice tax calculation pending.'}
  function add(){const w=el('div',null,lines);w.className='panel fields';const r={};r.variant_id=field(w,'','SKU','text','',[['','Select SKU'],...variants.map(v=>[v.id,v.sku+' · '+(v.products?.product_name||'')])]);r.variant_id.required=true;r.description=field(w,'','Description');r.description.required=true;r.quantity=field(w,'','Quantity','number','1');r.quantity.min=.001;r.quantity.required=true;r.unit_price=field(w,'','Unit price in order currency','number','');r.unit_price.required=true;r.gst_rate=field(w,'','Tax % (manual)','number','0');r.gst_rate.max=100;r.gst_rate.required=true;r.production_notes=field(w,'','Production notes');r.variant_id.onchange=()=>{const v=variants.find(v=>v.id===r.variant_id.value);if(v){r.description.value=v.products?.product_name||v.sku;r.unit_price.value=''}calc()};rows.push(r);btn('Remove line',w,()=>{rows.splice(rows.indexOf(r),1);w.remove();calc()});calc()}
  btn('Add product row',form,add);add();form.oninput=calc;const save=el('button','Save draft order',form);form.onsubmit=async e=>{e.preventDefault();if(!rows.length){msg('Add at least one product');return}save.disabled=true;try{const p=Object.fromEntries(new FormData(form));delete p[''];const items=rows.map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.value])));const {error}=await db.rpc('erp_create_order',{p,items});if(error)throw error;await render('Orders');msg('Draft order saved.')}catch(e){msg(e.message);save.disabled=false}};detail.scrollIntoView()});
+}
+
+async function showOrder(o,detail){
+ detail.replaceChildren();detail.className='panel';
+ const toolbar=el('div',null,detail);toolbar.className='doc-tools';
+ const doc=el('section',null,detail);doc.className='order-document';
+ let customer,company;
+ try{
+ const [a,b]=await Promise.all([db.from('customers').select('*').eq('id',o.customer_id).single(),db.from('company_settings').select('*').limit(2)]);
+ if(a.error||b.error)throw a.error||b.error;
+ customer=a.data;company=b.data.length===1?b.data[0]:null;
+ }catch(e){msg(e.message);return}
+ if(!detail.isConnected)return;
+ const rows=o.order_items||[], n=x=>Number(x||0), money=x=>o.currency+' '+n(x).toFixed(2);
+ const subtotal=rows.reduce((a,r)=>a+n(r.amount),0);
+ const discount=n(o.discount_amount),freight=n(o.freight_amount),other=n(o.other_charges);
+ const lineTax=rows.reduce((a,r)=>a+Math.round(n(r.amount)*n(r.gst_rate))/100,0);
+ let mode='order';
+ const tax=el('input',null,toolbar);tax.type='number';tax.min=0;tax.step='.01';tax.placeholder='Enter verified total tax';tax.setAttribute('aria-label','Verified total tax');tax.hidden=true;
+ const note=el('small','',toolbar);
+ function draw(){
+ doc.replaceChildren();
+ el('h1','SANDUNE',doc);
+ el('h2',mode==='order'?'B2B ORDER SHEET':'DRAFT PROFORMA INVOICE — NOT ISSUED',doc);
+ el('p','Order: '+o.order_number+' | Date: '+o.order_date+' | Status: '+o.status,doc);
+ if(company){el('p',[company.company_name,company.address,company.email,company.phone,company.gstin?'GSTIN: '+company.gstin:'',company.iec?'IEC: '+company.iec:''].filter(Boolean).join(' · '),doc)}
+ else el('p','Company settings missing or ambiguous — complete before issuing an invoice.',doc);
+ el('h3','Buyer',doc);
+ el('p',[customer.company_name,customer.contact_name,customer.billing_address,customer.country,customer.email,customer.phone].filter(Boolean).join(' · '),doc);
+ el('p','Ship to: '+(customer.shipping_address||'Not specified'),doc);
+ el('p','Buyer PO: '+(o.customer_po||'—')+' | Delivery: '+(o.delivery_date||'—')+' | Currency: '+o.currency+' | Market: '+(o.market||'—'),doc);
+ const wrap=el('div',null,doc);wrap.className='scroll';
+ const t=el('table',null,wrap);const h=el('tr',null,el('thead',null,t));
+ for(const x of ['Photo','SKU / Product','Specifications','Qty','Rate','Amount','Tax %'])el('th',x,h);
+ for(const r of rows){
+ const tr=el('tr',null,t),cell=el('td',null,tr);
+ if(/^https:\/\//i.test(r.image_url||'')){const img=el('img',null,cell);img.src=r.image_url;img.alt='Product photo';img.referrerPolicy='no-referrer';img.width=65;img.onerror=()=>{cell.textContent='Unavailable'}}
+ else cell.textContent='—';
+ el('td',[r.sku,r.description].filter(Boolean).join(' · '),tr);
+ el('td',[r.print_code,r.size,r.colour,r.fabric,r.hsn_code?'HSN '+r.hsn_code:'',mode==='order'?r.production_notes:''].filter(Boolean).join(' · '),tr);
+ for(const x of [r.quantity,money(r.unit_price),money(r.amount),r.gst_rate??0])el('td',x,tr);
+ }
+ const verified=tax.value.trim()!==''&&Number.isFinite(Number(tax.value))&&Number(tax.value)>=0;
+ const base=subtotal-discount+freight+other;
+ for(const [k,v] of [['Merchandise subtotal',subtotal],['Discount',discount],['Freight',freight],['Other charges',other],['Total before tax',base]])el('p',k+': '+money(v),doc);
+ if(mode==='order')el('p','Entered line tax before discounts: '+money(lineTax)+' (not final tax)',doc);
+ if(mode==='invoice'&&verified){const total=base+Number(tax.value),advance=total*n(o.advance_percentage)/100;el('p','Manually verified tax: '+money(tax.value),doc);el('h3','Grand total: '+money(total),doc);el('p','Advance required ('+n(o.advance_percentage)+'%): '+money(advance)+' | Balance after required advance: '+money(total-advance),doc)}
+ else el('p','Final tax and payable total pending verification.',doc);
+ el('p','Payment terms: '+(o.payment_terms||'—')+' | Incoterms: '+(o.incoterms||'—'),doc);
+ if(mode==='order')el('p','Order notes: '+(o.notes||'—'),doc);
+ if(mode==='invoice'&&company)el('p',[company.bank_name,company.bank_account_name,company.bank_account_number?'Account: '+company.bank_account_number:'',company.ifsc_code,company.swift_code,company.invoice_terms].filter(Boolean).join(' · '),doc);
+ }
+ btn('Order sheet',toolbar,()=>{mode='order';tax.hidden=true;note.textContent='';draw()});
+ btn('Proforma preview',toolbar,()=>{mode='invoice';tax.hidden=false;note.textContent='Enter the verified total tax (including zero if applicable). Preview only; no invoice number assigned.';draw()});
+ tax.oninput=draw;
+ btn('Print / Save PDF',toolbar,()=>{if(mode==='invoice'&&(tax.value.trim()===''||!tax.checkValidity())){msg('Enter verified tax before printing.');return}window.print()});
+ btn('Export order CSV',toolbar,()=>{
+ const safe=v=>{let x=String(v??'');if(/^[\s]*[=+\-@]/.test(x)||/^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
+ const data=[['Order','Buyer','Currency','SKU','Description','Print','Size','Colour','Quantity','Unit price','Amount','Tax %','Production notes'],...rows.map(r=>[o.order_number,customer.contact_name,o.currency,r.sku,r.description,r.print_code,r.size,r.colour,r.quantity,r.unit_price,r.amount,r.gst_rate,r.production_notes])];
+ const url=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.map(safe).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=el('a',null,document.body);a.href=url;a.download=o.order_number+'.csv';a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+ });
+ draw();detail.scrollIntoView();
 }
 </script></body></html>
